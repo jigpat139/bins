@@ -18,19 +18,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    signingConfigs {
-        // A fixed key kept in the repo so each new build installs over the old one (it's a personal, side-loaded app).
-        bins {
-            storeFile file("bins.keystore")
-            storePassword "binsbins"
-            keyAlias "bins"
-            keyPassword "binsbins"
+    // The release key is private: the GitHub build passes it in from a repository secret. Never commit a key here.
+    def keyFile = System.getenv("BINS_KEY_FILE")
+    if (keyFile) {
+        signingConfigs {
+            release {
+                storeFile file(keyFile)
+                storeType "PKCS12"
+                storePassword System.getenv("BINS_KEY_PASSWORD")
+                keyAlias "bins"
+                keyPassword System.getenv("BINS_KEY_PASSWORD")
+            }
         }
     }
     buildTypes {
-        debug { signingConfig signingConfigs.bins }
         release {
-            signingConfig signingConfigs.bins
+            if (keyFile) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

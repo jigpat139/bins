@@ -34,7 +34,7 @@ like `Tent — in Garage camping (Garage, top shelf).jpg`, so searching Drive al
 3. **APIs & Services → OAuth consent screen** (Google Auth Platform) → Get started → app name "What's in your Storage?",
    your email → Audience **External** → finish. Under **Audience → Test users** add your Gmail (and family members').
 4. **Clients → Create client**:
-   - **Android**: package name `app.bins.tracker`, SHA-1 `7C:47:DD:08:27:56:67:1C:C2:F0:C8:CA:26:6E:F9:38:B5:9B:9B:83`.
+   - **Android**: package name `app.bins.tracker`, SHA-1 `1E:BA:E1:F4:B8:04:B8:F4:D5:EA:01:77:2F:49:BE:99:C9:08:AC:AE`.
      That's all the Android app needs.
    - **Web application** (for iPhone/website): Authorized JavaScript origins `https://jigpat139.github.io`.
      Copy its **Client ID** into `web/config.js` as `googleClientId`. Until it's there, the website hides the
@@ -68,7 +68,10 @@ The links are long random ids and aren't listed anywhere public.
 - Everything the app does is in `web/index.html` (plain HTML/JS, no build step). Edit it, push, and both the
   website and the Android app rebuild automatically.
 - Android-only NFC code: `android/app/src/main/java/app/bins/tracker/NfcBinPlugin.java`.
-- The Android app is signed with `android/app/bins.keystore` (kept in the repo on purpose, so new builds install
-  over old ones). It's a personal side-loaded app, not a Play Store key.
+- The Android app is signed with a private key kept in the repository secret `ANDROID_SIGNING` (`password:base64 of
+  the .p12`). Without it the website still builds and the Android build is skipped. Never commit a key.
+- Builds up to app-12 used an older key that was public. They can't be updated in place: export a backup, uninstall,
+  install the new build, then restore.
+- The app asks for a buyer code once per phone. Codes come from polyscale3d.com (order email, or its owner page).
 
 Libraries: Capacitor 8 (MIT), supabase-js 2.117.3 (MIT), html5-qrcode 2.3.8 (Apache-2.0), qrcode-generator 1.4.4 (MIT).

@@ -17,6 +17,11 @@ concurrency:
   group: build
   cancel-in-progress: true
 
+# The Android app is signed with a private key kept in the repository secret ANDROID_SIGNING (password:base64 of the .p12).
+# Without it the website still builds, and the Android build is skipped.
+env:
+  HAS_KEY: ${{ secrets.ANDROID_SIGNING != '' && 'yes' || 'no' }}
+
 jobs:
   website:
     runs-on: ubuntu-latest
@@ -34,7 +39,20 @@ jobs:
       - id: deploy
         uses: actions/deploy-pages@v4
 
+  key:
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        run: |
+          echo "ready=$HAS_KEY" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_KEY" != yes ]; then echo "::warning::Android app not built: add the ANDROID_SIGNING secret first."; fi
+
   android:
+    needs: key
+    if: needs.key.outputs.ready == 'yes'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,8 +69,13 @@ jobs:
       - run: npx cap sync android
       - name: Build APK
         working-directory: android
+        env:
+          ANDROID_SIGNING: ${{ secrets.ANDROID_SIGNING }}
         run: |
           chmod +x gradlew
+          export BINS_KEY_FILE="$RUNNER_TEMP/release.p12" BINS_KEY_PASSWORD="${ANDROID_SIGNING%%:*}"
+          echo "::add-mask::$BINS_KEY_PASSWORD"
+          printf '%s' "${ANDROID_SIGNING#*:}" | base64 -d > "$BINS_KEY_FILE"
           ./gradlew --no-daemon assembleRelease \
             -PbinsHost="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]').github.io" \
             -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}

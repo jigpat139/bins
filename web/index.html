@@ -507,9 +507,52 @@ const Theme = (() => {
 })();
 
 // ---------- routing ----------
+// The app comes with the storage kit: a buyer code unlocks it once per phone, then it works offline for good.
+// Phones that already have bins (from before codes existed) stay unlocked, so nobody is shut out of their own list.
+const Code = {
+  get ok(){
+    if (prefGet("bins.code", "")) return true;
+    if (Object.keys(state.bins).length) { prefSet("bins.code", "existing"); return true; }
+    return false;
+  },
+  async use(code){
+    let device = prefGet("bins.device", "");
+    if (!device) { device = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, "0")).join(""); prefSet("bins.device", device); }
+    let res, body;
+    try {
+      res = await fetch(CFG.codeUrl || "https://polyscale3d.com/api/app-codes/activate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, device }) });
+      body = await res.json();
+    } catch(e){ throw new Error("Couldn't check the code. Connect to the internet and try again."); }
+    if (!res.ok) throw new Error(body.error || "That code didn't work.");
+    prefSet("bins.code", body.code);
+  }
+};
+let afterCode = "";
+function viewCode(given){
+  $("#title").textContent = "What's in your Storage?";
+  app.innerHTML = `<section class="card stack" style="max-width:460px;margin:24px auto">
+    <h2 style="margin:0">Enter your app code</h2>
+    <p class="muted" style="margin:0">It's in the order email for your NFC storage kit and looks like BIN-XXXXX-XXXXX. You only need it once on this phone.</p>
+    <form id="codeForm" class="stack"><input id="codeIn" aria-label="App code" placeholder="BIN-XXXXX-XXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" value="${esc(given || "")}" required>
+      <button class="primary" id="codeGo">Unlock the app</button></form>
+    <p id="codeMsg" role="status" class="muted" style="margin:0"></p>
+    <p class="muted" style="margin:0">No kit yet? <a href="https://polyscale3d.com/storage" target="_blank" rel="noopener" style="color:var(--accent)">Get one from PolyScale 3D</a></p></section>`;
+  const go = async () => {
+    const btn = $("#codeGo"), msg = $("#codeMsg"); btn.disabled = true; msg.textContent = "Checking…";
+    try { await Code.use($("#codeIn").value.trim()); toast("Unlocked. Welcome!"); const next = afterCode; afterCode = ""; if (location.hash === next) route(); else location.hash = next; if (!next) route(); }
+    catch(e){ msg.textContent = e.message; btn.disabled = false; }
+  };
+  $("#codeForm").onsubmit = e => { e.preventDefault(); go(); };
+  if (given) go();
+}
+
 function route(){
   const h = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
   const [view, arg] = h.split("/");
+  const locked = !Code.ok;
+  $("#menuBtn").hidden = locked;
+  if (view === "activate" && !locked) { location.replace("#/"); return; }
+  if (locked) { $("#back").hidden = true; if (view && view !== "activate") afterCode = location.hash; return viewCode(view === "activate" ? arg : ""); }
   $("#back").hidden = !view;
   if (view === "bin" && arg) return viewBin(arg);
   if (view === "search") return viewSearch(arg || "");
@@ -1376,6 +1419,9 @@ function binIdFromText(text){
   return m ? decodeURIComponent(m[1]) : null;
 }
 function openFromCode(text){
+  // The link in the order email opens the Android app with its code filled in
+  const act = String(text).match(/#\/activate\/([\w-]+)/); if (act) { location.hash = "#/activate/" + act[1]; return; }
+  if (!Code.ok) { const b = binIdFromText(text); if (b) location.hash = "#/bin/" + encodeURIComponent(b); return; }
   const id = binIdFromText(text);
   if (id) { location.hash = "#/bin/" + encodeURIComponent(id); return; }
   const hit = findByCode(text);
