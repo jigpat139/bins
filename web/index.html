@@ -1268,7 +1268,7 @@ const Drive = (() => {
       const r = await NativeG.getToken({ interactive });
       token = r.accessToken; tokenExp = Date.now() + 50*60*1000; return token;
     }
-    if (!CFG.googleClientId) throw new Error("Add your Google client ID in ⋯ first");
+    if (!CFG.googleClientId) throw new Error("Google Drive isn't set up on this website");
     await loadGis();
     return new Promise((res, rej) => {
       gisClient = google.accounts.oauth2.initTokenClient({
@@ -1333,19 +1333,9 @@ const Drive = (() => {
   }
   function renderPanel(){
     const el = $("#drivePanel");
-    if (!canConnect()) {
-      el.innerHTML = `<strong>Google Drive photos</strong>
-        <p class="muted" style="margin:0">Back up photos to your Google Drive. On the website this needs a Google client ID (one-time setup, see
-          <a href="https://github.com/jigpat139/bins#3-photos-in-google-drive-optional-15-minutes-one-time" target="_blank" rel="noopener" style="color:var(--accent)">step 3 of the guide</a>).</p>
-        <form id="gidForm" class="stack"><input id="gid" placeholder="Google client ID (…apps.googleusercontent.com)" autocomplete="off" required>
-        <button class="primary">Save &amp; connect Google Drive</button></form>`;
-      $("#gidForm").onsubmit = e => {
-        e.preventDefault(); const v = $("#gid").value.trim();
-        if (!/\.apps\.googleusercontent\.com$/.test(v)) { lastErr = ""; toast("That doesn't look like a Google client ID"); return; }
-        saveCfg({ googleClientId: v }); CFG.googleClientId = v; connect();
-      };
-      return;
-    }
+    // On the website Drive needs googleClientId in config.js; without it customers don't see the panel at all
+    el.style.display = canConnect() ? "" : "none";
+    if (!canConnect()) return;
     const pend = Photos.pendingCount();
     el.innerHTML = configured()
       ? `<strong>Google Drive photos: connected</strong>

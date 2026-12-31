@@ -37,8 +37,8 @@ like `Tent — in Garage camping (Garage, top shelf).jpg`, so searching Drive al
    - **Android**: package name `app.bins.tracker`, SHA-1 `7C:47:DD:08:27:56:67:1C:C2:F0:C8:CA:26:6E:F9:38:B5:9B:9B:83`.
      That's all the Android app needs.
    - **Web application** (for iPhone/website): Authorized JavaScript origins `https://jigpat139.github.io`.
-     Copy its **Client ID** and paste it in the website's ⋯ → sync settings → "Google client ID"
-     (or put it in `web/config.js` as `googleClientId`).
+     Copy its **Client ID** into `web/config.js` as `googleClientId`. Until it's there, the website hides the
+     Google Drive panel.
 5. In the app: ⋯ → **Connect Google Drive**.
 
 Photos are uploaded as "anyone with the link can view" so phones signed in to other Google accounts can show them.
